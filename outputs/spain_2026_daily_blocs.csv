@@ -259,3 +259,8 @@ date,bloc,parties,seats_mean,seats_p10,seats_p90,p_majority
 2026-11-22,Sánchez's 2023 investiture partners,PSOE + FA + FV + Podemos + ERC + Junts + Bildu + PNV + BNG + CC,154.621,141.0,169.0,0.0396
 2026-11-22,"Same, without Junts",PSOE + FA + FV + Podemos + ERC + Bildu + PNV + BNG + CC,150.0901,136.0,164.0,0.0216
 2026-11-22,PSOE + PP,PSOE + PP,243.3751,229.0,257.0,0.9995
+2026-11-23,PP + Vox,PP + Vox,191.3618,177.0,205.0,0.9206
+2026-11-23,PP + Vox + CC,PP + Vox + CC,192.6177,179.0,206.0,0.9314
+2026-11-23,Sánchez's 2023 investiture partners,PSOE + FA + FV + Podemos + ERC + Junts + Bildu + PNV + BNG + CC,154.9986,141.0,169.0,0.043
+2026-11-23,"Same, without Junts",PSOE + FA + FV + Podemos + ERC + Bildu + PNV + BNG + CC,150.481,136.0,164.0,0.0229
+2026-11-23,PSOE + PP,PSOE + PP,244.2507,230.0,258.0,0.9998
