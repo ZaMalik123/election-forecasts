@@ -1,0 +1,7 @@
+outcome,probability
+CTP majority alone (>=26),0.3486
+CTP largest party,0.85445
+CTP + TDP >= 26,0.4895
+CTP + TDP + HP >= 26,0.53995
+UBP + YDP + DP >= 26,0.32365
+Neither CTP+TDP+HP nor UBP+YDP+DP reaches 26,0.1364

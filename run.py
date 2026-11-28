@@ -10,6 +10,7 @@
     python run.py spain-backtest           backtest the Spain model on 2016, 2019 (x2) and 2023
     python run.py fetch-spain-polls        download the latest Spain 2026 polls from Wikipedia
     python run.py spain-forecast [--date YYYY-MM-DD]   daily Spain 2026 forecast up to that date (default today)
+    python run.py trnc-forecast            Northern Cyprus 6 Dec 2026 Assembly forecast
     python run.py all                      everything above, in order (except import-file)
 """
 from __future__ import annotations
@@ -153,6 +154,17 @@ def cmd_spain_forecast(con, args):
     print("Latest forecast written to outputs/spain_2026_*.csv")
 
 
+def cmd_trnc_forecast(con, args):
+    from forecast.trnc import model as tm
+    print("Seat engine on 2022 shares (actual UBP 24, CTP 18, DP 3, HP 3, YDP 2):")
+    print(tm.check_2022().to_string())
+    nat, parties, summ, _ = tm.forecast(sims=args.sims, shift_ctp=args.shift_ctp)
+    print(f"\nHouse-effect variance (empirical Bayes): {nat['eta']}")
+    print(parties.round(2).to_string(index=False))
+    print(summ.round(3).to_string(index=False))
+    print("Written to outputs/trnc_2026_*.csv")
+
+
 def cmd_render_png(con, args):
     from forecast.site import spain as sp
     print(f"Wrote {sp.render_png()}")
@@ -219,6 +231,9 @@ def main(argv=None):
     p = sub.add_parser("spain-forecast", help="daily Spain 2026 forecast")
     p.add_argument("--date", default=None)
     p.add_argument("--sims", type=int, default=4000)
+    p = sub.add_parser("trnc-forecast", help="Northern Cyprus 2026 Assembly forecast")
+    p.add_argument("--sims", type=int, default=20000)
+    p.add_argument("--shift-ctp", type=float, default=0.0, help="scenario: move CTP up / UBP down by this share")
     p = sub.add_parser("build-site", help="generate the static website in site/dist")
     p.add_argument("--preview", action="store_true", help="explicit index.html links for opening from disk")
     p = sub.add_parser("backtest-daily", help="backtest the daily model at 1-56 days before elections")

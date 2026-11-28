@@ -182,3 +182,12 @@ build reads are committed for this reason (see `.gitignore`); everything else in
 `python run.py render-png` renders the Spain seat map as `site/dist/spain/2026/spain-2026-forecast.png`
 (needs `pip install playwright` and `python -m playwright install chromium`). The daily Action does
 this before building the site; the Spain page links to the image whenever it exists.
+
+## Northern Cyprus 2026 (`python run.py trnc-forecast`)
+
+Assembly election on 6 Dec 2026: 50 seats, d'Hondt in six districts, 5% national threshold.
+Polls are entered by hand in `data/manual/trnc_2026_polls.csv` (set `include=0` to drop one).
+The model in `src/forecast/trnc/model.py` uses the Spain-style GLS filter, with the house-effect
+variance chosen by empirical Bayes. District leans come from the 2025 presidential vote, and seats
+are allocated by d'Hondt. `--shift-ctp 0.03` runs a scenario where polls understate CTP by 3 points
+(and overstate UBP by 3). Outputs go to `outputs/trnc_2026_{parties,summary,seat_distribution}.csv`.

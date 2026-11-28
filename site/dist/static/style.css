@@ -215,3 +215,14 @@ td.num, .chance .n, figure.chart svg text, .tip, .seatkey b { font-variant-numer
 .download { margin: 4px 0 0; }
 .download a { font-weight: 600; }
 .download .small { margin-left: 8px; }
+
+/* Northern Cyprus party colors (CTP red, UBP blue; smaller parties are always labeled). */
+:root { --ctp: #c8102e; --ubp: #1f5fbf; --ydp: #138a84; --dp: #d99a12; --tdp: #8e44ad; --hp: #e0662a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ctp: #e0445a; --ubp: #4f86e8; --ydp: #2bb3ab; }
+}
+:root[data-theme="dark"] { --ctp: #e0445a; --ubp: #4f86e8; --ydp: #2bb3ab; }
+.cymap .ctx { fill: var(--map-hatch); }
+.cymap .dots circle { stroke-width: 1.6; }
+.cymap .dlab { font-size: 11px; font-weight: 600; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--map-none); stroke-width: 3px; }
+tr.muted td { color: var(--muted); }

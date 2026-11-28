@@ -16,6 +16,7 @@ import pandas as pd
 from .. import config
 from ..senate import timeseries as ts
 from . import spain as spain_pages
+from . import trnc as trnc_pages
 from . import svg
 
 SITE = config.ROOT / "site"
@@ -61,6 +62,7 @@ class Site:
   <a class="mark" href="{h('')}"><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M2 5h17a3 3 0 1 0-3-3"/><path d="M2 10h24a3 3 0 1 1-3 3"/><path d="M2 15h11"/></svg>Machine Learning Winds <span>Forecasts</span></a>
   <nav class="site-nav" aria-label="Main">
     <a href="{h('spain/2026/')}"{cur('home')}>Spain 2026</a>
+    <a href="{h('cyprus-north/2026/')}"{cur('cy')}>N. Cyprus 2026</a>
     <a href="{h('us/2026/senate/')}"{cur('us')}>US Senate 2026</a>
     <a href="{h('methodology/')}"{cur('method')}>Methodology</a>
     <a href="{h('about/')}"{cur('about')}>About</a>
@@ -109,7 +111,7 @@ def chal_party(row, leader: str) -> str:
 
 # ---------------- pages ----------------
 
-def build_home(site: Site, chamber: pd.DataFrame, es: dict) -> None:
+def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = None) -> None:
     dates = chamber["date"].tolist()
     mini = svg.timeline(dates, [{"name": "Democrats", "values": chamber["p_dem_control"].tolist(), "color": "--dem",
                                   "end_label": f"{pct(chamber['p_dem_control'].iat[-1])}"}],
@@ -132,6 +134,7 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict) -> None:
   </div>
 </section>
 <section style="padding-bottom: 32px; border-bottom: 1px solid var(--rule)">{es['map']}</section>
+{trnc_home(site, cy) if cy else ""}
 <section class="archive">
   <div>
     <h2 style="margin-top:0">US Senate 2026, backtested</h2>
@@ -142,6 +145,22 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict) -> None:
 </section>"""
     site.page("", "Election forecasts | Machine Learning Winds",
               "Probabilistic election forecasts, starting with Spain's November 29, 2026 general election.", body, "home")
+
+
+def trnc_home(site: Site, cy: dict) -> str:
+    return f"""
+<section class="feature">
+  <div>
+    <h2 style="margin-top:0">Northern Cyprus votes on December 6</h2>
+    <p class="lede">The CTP has {article(pct(cy['p_first']))} {pct(cy['p_first'])} chance of winning the most seats in the 50-seat Assembly, but only {article(pct(cy['p_maj']))} {pct(cy['p_maj'])} chance of the 26 it needs to govern alone. The polls disagree sharply on how far ahead it is.</p>
+    <p><a class="btn" href="{site.href('cyprus-north/2026/', 0)}">See the Northern Cyprus forecast</a></p>
+  </div>
+  <div class="topline">
+    <div class="chance" style="--c: var(--ctp)"><div class="n">{pct(cy['p_maj'])}</div><div class="l">chance the CTP wins a majority on its own</div></div>
+    <div class="chance" style="--c: var(--ubp)"><div class="n">{pct(cy['p_right'])}</div><div class="l">chance UBP, YDP and DP together win 26 seats or more</div></div>
+  </div>
+</section>
+<section style="padding-bottom: 32px; border-bottom: 1px solid var(--rule)">{cy['map']}</section>"""
 
 
 def build_senate(site: Site, chamber: pd.DataFrame, races: pd.DataFrame, table: pd.DataFrame) -> None:
@@ -334,6 +353,12 @@ def build_methodology(site: Site) -> None:
 <div class="prose">
 <p>Our (slightly more) sophisticated model is roughly comparable to predicting just by polls alone. Our hope is to treat this as a learning experience and improve modeling/forecasting results as we study more elections moving forward. A benefit of our model is that we can provide honest uncertainty regarding our prediction. Across the previous four elections, about 9 in 10 parties' seat totals landed inside its 80% range, so if anything the ranges are slightly too wide.</p>
 <p>We set the model's drift, pollster-lean and shared-error settings in advance rather than fitting them to these four elections. Trying a range of alternatives changed the backtest very little.</p>
+<h2 id="trnc">Northern Cyprus</h2>
+<p>The Northern Cyprus model uses the same three steps as the Spanish one, with changes forced by thinner data.</p>
+<p><strong>National vote shares.</strong> Polls are combined the same way as in Spain: pollster leans, drift over time, an error shared by all pollsters, and party shares that move together like a fixed electorate. Many pollsters here publish only the two largest parties, so those polls inform only the CTP and UBP. There are only four pollsters, and they disagree by more than 20 points on the CTP's lead. Rather than fixing the size of pollster leans in advance, we pick the size that best explains the polls we have. The result is large, so no single pollster dominates. The starting point is the 2022 result, weighted lightly because the 2025 presidential election moved so far from it.</p>
+<p><strong>Districts.</strong> There are no usable past polls or district-level swings to estimate from, so each district's lean toward the CTP or UBP is set to half of how far it differed from the national result in the 2025 presidential election, with the half itself uncertain. Every party also gets a random shift in each district, and the districts are adjusted to add back up to the national result.</p>
+<p><strong>Seats.</strong> Each district's seats go by the D'Hondt method to parties with at least 5% of the national vote. We draw 20,000 simulations. Run on the 2022 national result, this step reproduces the 2022 seat totals to within one seat per party.</p>
+<p>Unlike the Spain forecast, this one is not rerun daily and has not been backtested: too few Northern Cyprus polls have been published in past elections to test it.</p>
 <h2>Sources</h2>
 <ul>
 <li>Election results: MIT Election Data and Science Lab, U.S. Senate and President statewide returns (CC0).</li>
@@ -342,6 +367,7 @@ def build_methodology(site: Site) -> None:
 <li>2026 generic-ballot polls: Wikipedia, "2026 United States elections polling" (CC BY-SA 4.0).</li>
 <li>Candidates: FEC candidate data and Ballotpedia.</li>
 <li>Spain: constituency results for 2015 to 2023, voting-intention polls and the 2026 seat allocation, from English Wikipedia (CC BY-SA 4.0): the "Results of the ... Spanish Congress election" and "Opinion polling for the ... Spanish general election" pages. The underlying figures come from Spain's Ministry of the Interior and the pollsters.</li>
+<li>Northern Cyprus: 2022 results, 2025 presidential results by district, the 2026 seat allocation and polls, as reported by the Supreme Election Council (YSK) and Turkish Cypriot and Turkish media; each poll is listed on the forecast page. District boundaries © OpenStreetMap contributors (ODbL); the rest of Cyprus from Natural Earth (public domain).</li>
 </ul>
 <h2>Corrections</h2>
 <p>When we find a mistake in our data or code, we fix it, rerun the forecast, and note the change on this page.</p>
@@ -414,7 +440,12 @@ def build(con: sqlite3.Connection, preview: bool = False) -> Path:
     for n in ("spain_2026_daily_parties.csv", "spain_2026_daily_blocs.csv", "spain_2026_provinces.csv",
               "spain_2026_seat_distribution.csv"):
         shutil.copyfile(config.OUTPUTS / n, DIST / "data" / n)
-    build_home(site, chamber, es)
+    cy = None
+    if (config.OUTPUTS / "trnc_2026_districts.csv").exists():
+        cy = trnc_pages.build(site)
+        for n in ("trnc_2026_parties.csv", "trnc_2026_summary.csv", "trnc_2026_districts.csv"):
+            shutil.copyfile(config.OUTPUTS / n, DIST / "data" / n)
+    build_home(site, chamber, es, cy)
     build_senate(site, chamber, races, table)
     build_race_pages(site, races, table, sen)
     build_methodology(site)

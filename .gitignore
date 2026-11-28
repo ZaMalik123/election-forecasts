@@ -21,3 +21,8 @@ __pycache__/
 !outputs/senate_dynamic_backtest_overall.csv
 !outputs/senate_backtest_by_horizon_overall.csv
 !outputs/senate_2026_site_polls.csv
+# Northern Cyprus forecast files the site build reads (the forecast is not rerun on GitHub)
+!outputs/trnc_2026_*.csv
+
+# files the Claude app saves into this folder
+Claude outputs/
