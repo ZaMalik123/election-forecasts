@@ -177,6 +177,7 @@ def build(site, asof: str | None = None) -> dict:
 <h2>The forecast, seat by seat</h2>
 <p class="prose">Each simulation draws a national result from the polls, spreads it across the six districts, and allocates each district's seats with the D'Hondt method among parties above 5% nationally.</p>
 {fig}
+{png_link(asof)}
 <h2>Parties</h2>
 {party_tbl}
 <p class="small">Ranges cover the middle 80% of 20,000 simulations. Shares exclude the smallest lists (TAM, Independence Path and independents), which are not near the threshold.</p>
@@ -194,3 +195,70 @@ def build(site, asof: str | None = None) -> dict:
               "Forecast of the December 6, 2026 Northern Cyprus parliamentary election: seats by party and district, and the chance of a 26-seat majority.",
               body, "cy")
     return {"map": fig, "p_maj": p_maj, "p_first": p_first, "p_right": p_right}
+
+
+# ------------------------------------------------------------------------ downloadable image
+
+PNG_NAME = "northern-cyprus-2026-forecast.png"
+
+
+def png_link(asof: str) -> str:
+    """Download link, shown only once the image has been rendered (python run.py render-png)."""
+    from .build import DIST
+    if not (DIST / "cyprus-north" / "2026" / PNG_NAME).exists():
+        return ""
+    return (f'<p class="download"><a href="{PNG_NAME}" download="northern-cyprus-2026-forecast-{asof}.png">Download this map as an image (PNG)</a>'
+            ' <span class="small">Free to share with credit to Machine Learning Winds.</span></p>')
+
+
+def poster_html() -> str:
+    """A self-contained page laid out as a shareable image: title, headline odds, the seat map and bar."""
+    import re
+    from .build import SITE
+    parties, summ, dist = load()
+    asof = parties["asof"].iat[0] if "asof" in parties else date.today().isoformat()
+    s = summ.set_index("outcome")["probability"]
+    fig = map_figure(dist)
+    fig = re.sub(r'<div class="tip"[^>]*></div>', "", fig)
+    fig = re.sub(r"<figcaption>.*?</figcaption>", "", fig, flags=re.S)
+    css = (SITE / "static" / "style.css").read_text(encoding="utf-8")
+    fonts = "".join(
+        f"@font-face{{font-family:'Schibsted Grotesk';font-weight:{w};"
+        f"src:url('{(SITE / 'static' / 'fonts' / f'schibsted-grotesk-latin-{w}-normal.woff2').resolve().as_uri()}') format('woff2');}}"
+        for w in (400, 600, 700, 800))
+    when = svg.nice_date(asof, True)
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><style>{fonts}{css}
+body{{margin:0;background:var(--page)}} .card{{width:1000px;padding:40px 48px 30px;box-sizing:border-box}}
+.card h1{{font-size:44px;margin:0 0 6px}} .sub{{font-size:19px;color:var(--muted);margin:0}}
+.stats{{display:flex;gap:40px;margin:18px 0 0}} .stats div{{border-top:4px solid var(--c);padding-top:8px}}
+.stats b{{display:block;font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}}
+.stats span{{font-size:14px;color:var(--muted)}} .esmap svg{{max-width:none}} figure.chart{{margin:6px 0 0}}
+.foot{{display:flex;justify-content:space-between;gap:24px;font-size:13px;color:var(--muted);border-top:1px solid var(--rule);padding-top:10px;margin-top:14px}}
+.foot b{{white-space:nowrap;color:var(--ink)}}
+</style></head><body><div class="card">
+<h1>2026 Northern Cyprus Parliamentary Election Forecast</h1>
+<p class="sub">Projected seats in the 50-seat Assembly, one dot per seat. Election day: December 6, 2026.</p>
+<div class="stats"><div style="--c: var(--ctp)"><b>{pct(s['CTP largest party'])}</b><span>chance the CTP wins the most seats</span></div>
+<div style="--c: var(--ctp)"><b>{pct(s['CTP majority alone (>=26)'])}</b><span>chance the CTP wins 26 seats on its own</span></div>
+<div style="--c: var(--ubp)"><b>{pct(s['UBP + YDP + DP >= 26'])}</b><span>chance UBP + YDP + DP reach 26</span></div></div>
+{fig}
+<div class="foot"><span>Forecast as of {when}. Average of 20,000 simulations; seats rounded per district. Boundaries © OpenStreetMap contributors; Natural Earth.</span><b>forecasts.machinelearningwinds.com</b></div>
+</div></body></html>"""
+
+
+def render_png(executable_path: str | None = None) -> "Path":
+    """Render poster_html() to site/dist/cyprus-north/2026/ (needs Playwright + Chromium)."""
+    from playwright.sync_api import sync_playwright
+    from .build import DIST
+    page_file = config.OUTPUTS / "trnc_2026_poster.html"
+    page_file.write_text(poster_html(), encoding="utf-8")
+    out = DIST / "cyprus-north" / "2026" / PNG_NAME
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=executable_path) if executable_path else p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1000, "height": 900}, device_scale_factor=2, color_scheme="light")
+        page.goto(page_file.resolve().as_uri())
+        page.wait_for_timeout(500)
+        page.locator(".card").screenshot(path=str(out))
+        browser.close()
+    return out
