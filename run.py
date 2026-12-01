@@ -169,6 +169,9 @@ def cmd_render_png(con, args):
     from forecast.site import spain as sp
     from forecast.site import trnc as cy
     print(f"Wrote {sp.render_png()}")
+    from forecast.site import spain_results as spr
+    if spr.available():
+        print(f"Wrote {spr.render_png()}")
     if (config.OUTPUTS / "trnc_2026_districts.csv").exists():
         print(f"Wrote {cy.render_png()}")
 

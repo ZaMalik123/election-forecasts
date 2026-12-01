@@ -175,9 +175,26 @@ def build(site) -> dict:
 {latest_polls()}
 <p><a href="{site.href('methodology/', 2)}#spain">How the Spain model works and how it did on past elections</a></p>
 """
-    site.page("spain/2026/", "Spain 2026 election forecast | Machine Learning Winds",
-              f"Daily forecast of Spain's November 29, 2026 general election: seats for every party and the chance of a 176-seat majority.",
-              body, "home")
+    from . import spain_results
+    title = "Spain 2026 election forecast | Machine Learning Winds"
+    desc = "Daily forecast of Spain's November 29, 2026 general election: seats for every party and the chance of a 176-seat majority."
+    if spain_results.available():
+        # Results analysis on top; the frozen forecast follows unchanged, one heading level down.
+        cut = body.index(notice)
+        forecast = body[cut:].replace("<h2>", "<h3>").replace("</h2>", "</h3>")
+        body = f"""
+<h1>Spain general election, November 29, 2026</h1>
+<p class="lede">The result against our forecast for the 350-seat Congress of Deputies, followed by the final forecast exactly as we published it.</p>
+<p class="jump"><a href="#results">How our forecast did</a> · <a href="#forecast">The final forecast</a></p>
+{spain_results.analysis_section(site)}
+<section id="forecast" class="part">
+<h2>Our final forecast</h2>
+<p class="prose">Published on {svg.nice_date(asof, True)} and left unchanged. A government needs 176 votes to win an investiture on the first ballot, or more yes than no votes on the second.</p>
+{forecast}
+</section>"""
+        title = "Spain 2026 election: results vs. our forecast | Machine Learning Winds"
+        desc = "Spain's November 29, 2026 general election: how our forecast compared with the result, seat by seat, and the final forecast."
+    site.page("spain/2026/", title, desc, body, "home")
     return {"asof": asof, "right": right.p_majority, "left": left.p_majority, "lead": lead,
             "lead_p": lp.at[lead, "p_largest"], "latest": latest, "frozen": frozen,
             "map": map_figure(prov, latest)}

@@ -43,8 +43,8 @@
     var tip = fig.querySelector(".tip");
     function show(el, x, y) {
       tip.innerHTML = el.getAttribute("data-tip"); tip.classList.add("on");
-      var f = fig.getBoundingClientRect(), left = x - f.left + 14;
-      if (left + 230 > f.width) left = x - f.left - 244;
+      var f = fig.getBoundingClientRect(), w = tip.offsetWidth || 230, left = x - f.left + 14;
+      if (left + w > f.width) left = x - f.left - w - 14;
       tip.style.left = Math.max(0, left) + "px"; tip.style.top = Math.max(0, y - f.top - 10) + "px";
     }
     fig.querySelectorAll("[data-tip]").forEach(function (el) {

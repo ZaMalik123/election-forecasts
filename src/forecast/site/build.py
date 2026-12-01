@@ -117,6 +117,16 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = No
                                   "end_label": f"{pct(chamber['p_dem_control'].iat[-1])}"}],
                         width=640, height=220, shade=("--dem-wash", "--rep-wash"),
                         label="Chance Democrats control the Senate, Sept 3 to Nov 3, 2026")
+    from . import spain_results
+    if cy and spain_results.available():
+        body = f"""
+{trnc_home(site, cy, lead=True)}
+{spain_results.home_feature(site)}
+{senate_archive(site, chamber, mini)}"""
+        site.page("", "Election forecasts | Machine Learning Winds",
+                  "Probabilistic election forecasts: Northern Cyprus's December 6, 2026 election, Spain's 2026 general election and the US Senate.",
+                  body, "landing")
+        return
     status = (f"Final forecast, frozen on {svg.nice_date(es['asof'])} under Spain's pre-election poll ban." if es["frozen"] else
               f"Updated {svg.nice_date(es['asof'], True)}. Updates daily until November 23, when Spain's pre-election poll ban begins.")
     lead = "The PP" if es["lead"] == "PP" else "The PSOE"
@@ -135,6 +145,13 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = No
 </section>
 <section style="padding-bottom: 32px; border-bottom: 1px solid var(--rule)">{es['map']}</section>
 {trnc_home(site, cy) if cy else ""}
+{senate_archive(site, chamber, mini)}"""
+    site.page("", "Election forecasts | Machine Learning Winds",
+              "Probabilistic election forecasts, starting with Spain's November 29, 2026 general election.", body, "home")
+
+
+def senate_archive(site: Site, chamber: pd.DataFrame, mini: str) -> str:
+    return f"""
 <section class="archive">
   <div>
     <h2 style="margin-top:0">US Senate 2026, backtested</h2>
@@ -143,15 +160,14 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = No
   </div>
   {svg.figure(mini, legend=None, caption="Chance Democrats control the Senate. Blue shading means Democrats were favored; red means Republicans were.")}
 </section>"""
-    site.page("", "Election forecasts | Machine Learning Winds",
-              "Probabilistic election forecasts, starting with Spain's November 29, 2026 general election.", body, "home")
 
 
-def trnc_home(site: Site, cy: dict) -> str:
+def trnc_home(site: Site, cy: dict, lead: bool = False) -> str:
+    h = "h1" if lead else 'h2 style="margin-top:0"'
     return f"""
 <section class="feature">
   <div>
-    <h2 style="margin-top:0">Northern Cyprus votes on December 6</h2>
+    <{h}>Northern Cyprus votes on December 6</{h.split()[0]}>
     <p class="lede">The CTP has {article(pct(cy['p_first']))} {pct(cy['p_first'])} chance of winning the most seats in the 50-seat Assembly, but only {article(pct(cy['p_maj']))} {pct(cy['p_maj'])} chance of the 26 it needs to govern alone. The polls disagree sharply on how far ahead it is.</p>
     <p><a class="btn" href="{site.href('cyprus-north/2026/', 0)}">See the Northern Cyprus forecast</a></p>
   </div>
@@ -440,6 +456,9 @@ def build(con: sqlite3.Connection, preview: bool = False) -> Path:
     for n in ("spain_2026_daily_parties.csv", "spain_2026_daily_blocs.csv", "spain_2026_provinces.csv",
               "spain_2026_seat_distribution.csv"):
         shutil.copyfile(config.OUTPUTS / n, DIST / "data" / n)
+    from . import spain_results
+    if spain_results.available():
+        shutil.copyfile(config.OUTPUTS / spain_results.RESULTS, DIST / "data" / spain_results.RESULTS)
     cy = None
     if (config.OUTPUTS / "trnc_2026_districts.csv").exists():
         cy = trnc_pages.build(site)
