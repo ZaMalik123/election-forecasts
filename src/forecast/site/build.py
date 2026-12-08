@@ -72,7 +72,7 @@ class Site:
 {body}
 </div></main>
 <footer class="site-foot"><div class="wrap">
-  <span>© {date.today().year} Machine Learning Winds LLC. Forecasts are probabilities, not predictions.</span>
+  <span>© {date.today().year} Machine Learning Winds LLC. Forecasts are probabilities.</span>
   <nav aria-label="Footer"><a href="{h('methodology/')}">Methodology and sources</a><a href="{h('privacy/')}">Privacy</a><a href="{h('terms/')}">Terms</a></nav>
 </div></footer>
 <script src="{h('static/charts.js')}" defer></script>
