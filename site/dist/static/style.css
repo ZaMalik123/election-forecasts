@@ -275,3 +275,28 @@ figure.assembly svg { max-width: 760px; }
 .assembly .hc-key { font-size: 13px; font-weight: 700; }
 .scorelist { margin: 12px 0 0; padding-left: 18px; color: var(--muted); }
 .scorelist b { color: var(--ink); }
+
+/* Dominica 2026 */
+:root { --dlp: #c8102e; --uwp: #1e8a44; --upp: #7a4fb0; --dmind: #6b7079; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --dlp: #e0445a; --uwp: #3fb26a; --upp: #9b78d8; --dmind: #9aa0a8; }
+}
+:root[data-theme="dark"] { --dlp: #e0445a; --uwp: #3fb26a; --upp: #9b78d8; --dmind: #9aa0a8; }
+figure.chart.dmmap svg { max-width: 560px; margin: 0 auto; }
+.dmduo { display: grid; grid-template-columns: minmax(300px, 560px) 1fr; gap: 16px 48px; align-items: start; }
+.dmduo .dmhist { margin-top: 40px; }
+.dmduo figure.chart { margin-top: 8px; }
+@media (max-width: 760px) { .dmduo { grid-template-columns: 1fr; } }
+.dmmap .isl { fill: var(--map-hatch); stroke: var(--rule); stroke-width: 1; }
+.dmmap .lead { fill: none; stroke: var(--muted); stroke-width: .8; opacity: .7; }
+.dmmap circle { stroke: var(--map-edge); stroke-width: 1.5; }
+.dmmap circle.unopp { stroke: var(--ink); stroke-width: 2; }
+.dmmap .seat { cursor: default; } .dmmap .seat:focus { outline: none; }
+.dmmap .seat:hover circle, .dmmap .seat:focus circle { stroke: var(--ink); stroke-width: 2.5; }
+.dmmap .seat text { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.dmmap .seat text .pr { font-weight: 800; font-variant-numeric: tabular-nums; }
+.dmmap .seat:hover text, .dmmap .seat:focus text { text-decoration: underline; }
+.dmhist .bar { fill: var(--dlp); } .dmhist .bar.short { fill: var(--uwp); }
+.dmhist .axis text, .dmhist .lab { font-size: 11px; fill: var(--muted); }
+.dmhist .maj { stroke: var(--ink); stroke-width: 2; } .dmhist .majl { font-size: 11px; font-weight: 600; fill: var(--ink); }
+@media (max-width: 600px) { .dmmap .seat text { font-size: 17px; } }

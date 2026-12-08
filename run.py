@@ -11,6 +11,7 @@
     python run.py fetch-spain-polls        download the latest Spain 2026 polls from Wikipedia
     python run.py spain-forecast [--date YYYY-MM-DD]   daily Spain 2026 forecast up to that date (default today)
     python run.py trnc-forecast            Northern Cyprus 6 Dec 2026 Assembly forecast
+    python run.py dominica-forecast        Dominica 16 Dec 2026 House of Assembly forecast
     python run.py all                      everything above, in order (except import-file)
 """
 from __future__ import annotations
@@ -165,6 +166,14 @@ def cmd_trnc_forecast(con, args):
     print("Written to outputs/trnc_2026_*.csv")
 
 
+def cmd_dominica_forecast(con, args):
+    from forecast.dominica import model as dm
+    seats, dist, summ = dm.run(sims=args.sims, shift=args.shift)
+    print(seats.to_string(index=False))
+    print(summ.T.round(3).to_string())
+    print("Written to outputs/dominica_2026_*.csv")
+
+
 def cmd_render_png(con, args):
     from forecast.site import spain as sp
     from forecast.site import trnc as cy
@@ -240,6 +249,9 @@ def main(argv=None):
     p = sub.add_parser("trnc-forecast", help="Northern Cyprus 2026 Assembly forecast")
     p.add_argument("--sims", type=int, default=20000)
     p.add_argument("--shift-ctp", type=float, default=0.0, help="scenario: move CTP up / UBP down by this share")
+    p = sub.add_parser("dominica-forecast", help="Dominica 2026 House of Assembly forecast")
+    p.add_argument("--sims", type=int, default=400000)
+    p.add_argument("--shift", type=float, default=0.0, help="scenario: national logit swing added toward DLP (negative = toward opposition)")
     p = sub.add_parser("build-site", help="generate the static website in site/dist")
     p.add_argument("--preview", action="store_true", help="explicit index.html links for opening from disk")
     p = sub.add_parser("backtest-daily", help="backtest the daily model at 1-56 days before elections")

@@ -17,6 +17,7 @@ from .. import config
 from ..senate import timeseries as ts
 from . import spain as spain_pages
 from . import trnc as trnc_pages
+from . import dominica as dominica_pages
 from . import svg
 
 SITE = config.ROOT / "site"
@@ -61,6 +62,7 @@ class Site:
 <header class="site-head"><div class="wrap">
   <a class="mark" href="{h('')}"><svg viewBox="0 0 30 20" aria-hidden="true"><path d="M2 5h17a3 3 0 1 0-3-3"/><path d="M2 10h24a3 3 0 1 1-3 3"/><path d="M2 15h11"/></svg>Machine Learning Winds <span>Forecasts</span></a>
   <nav class="site-nav" aria-label="Main">
+    <a href="{h('dominica/2026/')}"{cur('dm')}>Dominica 2026</a>
     <a href="{h('spain/2026/')}"{cur('home')}>Spain 2026</a>
     <a href="{h('cyprus-north/2026/')}"{cur('cy')}>N. Cyprus 2026</a>
     <a href="{h('us/2026/senate/')}"{cur('us')}>US Senate 2026</a>
@@ -121,16 +123,18 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = No
     if cy and spain_results.available() and trnc_results.available():
         body = f"""
 {scorecard()}
+{dm_feature(site)}
 {trnc_results.home_feature(site)}
 {spain_results.home_feature(site)}
 {senate_archive(site, chamber, mini)}"""
         site.page("", "Election forecasts | Machine Learning Winds",
-                  "How our 2026 election forecasts did: seats called in Spain and Northern Cyprus, and our seat error.",
+                  "Dominica's December 16, 2026 election forecast, and how our Spain and Northern Cyprus forecasts did.",
                   body, "landing")
         return
     if cy and spain_results.available():
         body = f"""
 {trnc_home(site, cy, lead=True)}
+{dm_feature(site)}
 {spain_results.home_feature(site)}
 {senate_archive(site, chamber, mini)}"""
         site.page("", "Election forecasts | Machine Learning Winds",
@@ -154,10 +158,15 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = No
   </div>
 </section>
 <section style="padding-bottom: 32px; border-bottom: 1px solid var(--rule)">{es['map']}</section>
+{dm_feature(site)}
 {trnc_home(site, cy) if cy else ""}
 {senate_archive(site, chamber, mini)}"""
     site.page("", "Election forecasts | Machine Learning Winds",
               "Probabilistic election forecasts, starting with Spain's November 29, 2026 general election.", body, "home")
+
+
+def dm_feature(site: Site) -> str:
+    return dominica_pages.home_feature(site) if dominica_pages.available() else ""
 
 
 def scorecard() -> str:
@@ -410,6 +419,13 @@ def build_methodology(site: Site) -> None:
 <p><strong>Districts.</strong> There are no usable past polls or district-level swings to estimate from, so each district's lean toward the CTP or UBP is set to half of how far it differed from the national result in the 2025 presidential election, with the half itself uncertain. Every party also gets a random shift in each district, and the districts are adjusted to add back up to the national result.</p>
 <p><strong>Seats.</strong> Each district's seats go by the D'Hondt method to parties with at least 5% of the national vote. We draw 20,000 simulations. Run on the 2022 national result, this step reproduces the 2022 seat totals to within one seat per party.</p>
 <p>Unlike the Spain forecast, this one is not rerun daily and has not been backtested: too few Northern Cyprus polls have been published in past elections to test it.</p>
+<h2 id="dominica">Dominica</h2>
+<p>Dominica elects 21 members of its House of Assembly in single-member seats, first past the post. No national poll has been published for 2026, so the model works from past results.</p>
+<p><strong>Starting point.</strong> Each seat starts from the DLP's share of the two-party vote in 2019, the last election the main opposition contested; the 2022 election was boycotted by the UWP and DFP and is not used. Everything is done on the log-odds scale, so safe seats move less in percentage points than marginal ones.</p>
+<p><strong>National swing and seat shocks.</strong> The national swing since 2019 is uncertain, with a fat-tailed prior about as wide as the swings between past elections. Each seat also gets its own shift. Its size is estimated from how far constituencies strayed from the national swing in 2009–2014 and 2014–2019. Over the ten years from 2009 to 2019 they strayed no further than over five, which suggests local effects that persist rather than accumulate, so we use the one-election size.</p>
+<p><strong>The by-election.</strong> The September 2026 Roseau North by-election is the only vote since 2019 in which the UWP took part. We treat its result as a measurement of the national swing plus Roseau North's own shift plus a by-election effect: governments usually do better in by-elections, which have lower turnout. Simulations are weighted by how well they reproduce the by-election result.</p>
+<p><strong>Other challengers.</strong> Where the opposition is represented by the UPP or an independent rather than the UWP, we assume that candidate keeps about 90% of the opposition vote, with wide uncertainty. In Marigot, where the incumbent independent is reported to be running for the DLP, we add a personal vote of uncertain size.</p>
+<p>The forecast uses 400,000 simulations, weighted and resampled to 50,000. It has not been backtested: there are too few Dominica elections with comparable data.</p>
 <h2>Sources</h2>
 <ul>
 <li>Election results: MIT Election Data and Science Lab, U.S. Senate and President statewide returns (CC0).</li>
@@ -418,12 +434,13 @@ def build_methodology(site: Site) -> None:
 <li>2026 generic-ballot polls: Wikipedia, "2026 United States elections polling" (CC BY-SA 4.0).</li>
 <li>Candidates: FEC candidate data and Ballotpedia.</li>
 <li>Spain: constituency results for 2015 to 2023, voting-intention polls and the 2026 seat allocation, from English Wikipedia (CC BY-SA 4.0): the "Results of the ... Spanish Congress election" and "Opinion polling for the ... Spanish general election" pages. The underlying figures come from Spain's Ministry of the Interior and the pollsters.</li>
+<li>Dominica: constituency results for 2009, 2014 and 2019 and the 2026 Roseau North by-election, from the Electoral Office of Dominica as reported by English Wikipedia (CC BY-SA 4.0), Nation News and Virgin Islands News Online; 2026 candidates from WIC News, Caribbean National Weekly and Dominica News Online. Village locations from English Wikipedia; island outline from geoBoundaries (Wikimedia Commons, CC BY 2.5).</li>
 <li>Northern Cyprus: 2022 results, 2025 presidential results by district, the 2026 seat allocation and polls, as reported by the Supreme Election Council (YSK) and Turkish Cypriot and Turkish media; each poll is listed on the forecast page. District boundaries © OpenStreetMap contributors (ODbL); the rest of Cyprus from Natural Earth (public domain).</li>
 </ul>
 <h2>Corrections</h2>
 <p>When we find a mistake in our data or code, we fix it, rerun the forecast, and note the change on this page.</p>
 <h3>Changes</h3>
-<ul><li>November 18, 2026: Spain forecast: daily tracking polls and rolling panels now count once per non-overlapping fieldwork period, instead of every daily release counting as a new poll. The whole daily history was recomputed this way; the forecast barely moved.</li><li>November 14, 2026: the Spain forecast launched.</li><li>November 14, 2026: the US Senate model now estimates pollster leans, opinion drift and shared polling errors jointly. It replaced a model that blended a weighted poll average with fundamentals.</li></ul>
+<ul><li>December 8, 2026: the Dominica forecast launched.</li><li>November 18, 2026: Spain forecast: daily tracking polls and rolling panels now count once per non-overlapping fieldwork period, instead of every daily release counting as a new poll. The whole daily history was recomputed this way; the forecast barely moved.</li><li>November 14, 2026: the Spain forecast launched.</li><li>November 14, 2026: the US Senate model now estimates pollster leans, opinion drift and shared polling errors jointly. It replaced a model that blended a weighted poll average with fundamentals.</li></ul>
 </div>"""
     site.page("methodology/", "Methodology | Machine Learning Winds", "How Machine Learning Winds builds and tests its election forecasts.", body, "method")
 
@@ -498,6 +515,10 @@ def build(con: sqlite3.Connection, preview: bool = False) -> Path:
     if (config.OUTPUTS / "trnc_2026_districts.csv").exists():
         cy = trnc_pages.build(site)
         for n in ("trnc_2026_parties.csv", "trnc_2026_summary.csv", "trnc_2026_districts.csv"):
+            shutil.copyfile(config.OUTPUTS / n, DIST / "data" / n)
+    if dominica_pages.available():
+        dominica_pages.build(site)
+        for n in ("dominica_2026_seats.csv", "dominica_2026_seat_distribution.csv", "dominica_2026_summary.csv"):
             shutil.copyfile(config.OUTPUTS / n, DIST / "data" / n)
     build_home(site, chamber, es, cy)
     build_senate(site, chamber, races, table)
