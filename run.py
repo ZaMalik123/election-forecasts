@@ -183,6 +183,9 @@ def cmd_render_png(con, args):
         print(f"Wrote {spr.render_png()}")
     if (config.OUTPUTS / "trnc_2026_districts.csv").exists():
         print(f"Wrote {cy.render_png()}")
+    from forecast.site import dominica as dm
+    if dm.available():
+        print(f"Wrote {dm.render_png()}")
 
 
 def cmd_build_site(con, args):

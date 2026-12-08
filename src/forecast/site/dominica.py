@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+from pathlib import Path
 
 import pandas as pd
 
@@ -229,6 +230,7 @@ def build(site) -> dict:
 <h2>Seat by seat, and how many seats</h2>
 <p class="prose">The DLP's most likely total is {s.dlp_seats_median:.0f} of 21 seats. Ten seats gave it at least 59% of the two-party vote even in 2019, so a majority is close to secure; the uncertainty is in the half-dozen seats it won narrowly in 2019 and the two the opposition has held.</p>
 <div class="dmduo">{tile_map(seats)}{histogram(dist)}</div>
+{png_link(s["asof"])}
 <h2>All 21 constituencies</h2>
 {seat_table(seats)}
 <h2>What the forecast rests on</h2>
@@ -244,3 +246,73 @@ def build(site) -> dict:
               "Forecast of Dominica's December 16, 2026 general election: the chance of a DLP majority and each of the 21 seats.",
               body, "dm")
     return {"p_maj": s.p_dlp_majority}
+
+
+# ------------------------------------------------------------------------ downloadable image
+
+PNG_NAME = "dominica-2026-forecast.png"
+
+
+def png_link(asof: str) -> str:
+    """Download link, shown only once the image has been rendered (python run.py render-png)."""
+    from .build import DIST
+    if not (DIST / "dominica" / "2026" / PNG_NAME).exists():
+        return ""
+    return (f'<p class="download"><a href="{PNG_NAME}" download="dominica-2026-forecast-{asof}.png">Download this map as an image (PNG)</a>'
+            ' <span class="small">Free to share with credit to Machine Learning Winds.</span></p>')
+
+
+def poster_html(static_dir=None) -> str:
+    """A self-contained page laid out as a shareable image: title, headline odds, the seat map and the seat histogram."""
+    import re
+    from .build import SITE
+    seats, dist, s = load()
+    static = Path(static_dir) if static_dir else SITE / "static"
+    fig = tile_map(seats)
+    fig = re.sub(r'<div class="tip"[^>]*></div>', "", fig)
+    fig = re.sub(r"<figcaption>.*?</figcaption>", "", fig, flags=re.S)
+    hist = re.sub(r"<figcaption>.*?</figcaption>", "", histogram(dist), flags=re.S)
+    css = (static / "style.css").read_text(encoding="utf-8")
+    fonts = "".join(
+        f"@font-face{{font-family:'Schibsted Grotesk';font-weight:{w};"
+        f"src:url('{(static / 'fonts' / f'schibsted-grotesk-latin-{w}-normal.woff2').resolve().as_uri()}') format('woff2');}}"
+        for w in (400, 600, 700, 800))
+    when = svg.nice_date(s["asof"], True)
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><style>{fonts}{css}
+body{{margin:0;background:var(--page)}} .card{{width:1000px;padding:40px 48px 30px;box-sizing:border-box}}
+.card h1{{font-size:44px;margin:0 0 6px}} .sub{{font-size:19px;color:var(--muted);margin:0}}
+.stats{{display:flex;gap:40px;margin:18px 0 0}} .stats div{{border-top:4px solid var(--c);padding-top:8px}}
+.stats b{{display:block;font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}}
+.stats span{{font-size:14px;color:var(--muted)}} figure.chart{{margin:6px 0 0}}
+.pgrid{{display:grid;grid-template-columns:560px 1fr;gap:28px;align-items:start;margin-top:10px}}
+.pgrid figure.chart.dmmap svg{{max-width:560px}}
+.pgrid h3{{font-size:15px;margin:150px 0 0;color:var(--ink)}} .pgrid .dmhist{{margin-top:6px}}
+.foot{{display:flex;justify-content:space-between;gap:24px;font-size:13px;color:var(--muted);border-top:1px solid var(--rule);padding-top:10px;margin-top:14px}}
+.foot b{{white-space:nowrap;color:var(--ink)}}
+</style></head><body><div class="card">
+<h1>2026 Dominica General Election Forecast</h1>
+<p class="sub">Chance the Dominica Labour Party wins each of the 21 seats in the House of Assembly. Election day: December 16, 2026.</p>
+<div class="stats"><div style="--c: var(--dlp)"><b>{pct(s['p_dlp_majority'])}</b><span>chance the DLP wins 11 seats or more</span></div>
+<div style="--c: var(--dlp)"><b>{s['dlp_seats_median']:.0f}</b><span>DLP seats, most likely (80% range {s['dlp_seats_lo80']:.0f}–{s['dlp_seats_hi80']:.0f})</span></div>
+<div style="--c: var(--uwp)"><b>{pct(s['p_uwp_ge3'])}</b><span>chance the opposition wins 3 seats or more</span></div></div>
+<div class="pgrid">{fig}<div><h3>How many seats the DLP wins</h3>{hist}</div></div>
+<div class="foot"><span>Forecast as of {when}. Dots mark each constituency's main village, not its boundaries. Island outline: geoBoundaries / Wikimedia Commons (CC BY 2.5).</span><b>forecasts.machinelearningwinds.com</b></div>
+</div></body></html>"""
+
+
+def render_png(executable_path: str | None = None, static_dir=None, out: "Path | None" = None) -> "Path":
+    """Render poster_html() to site/dist/dominica/2026/ (needs Playwright + Chromium)."""
+    from playwright.sync_api import sync_playwright
+    from .build import DIST
+    page_file = config.OUTPUTS / "dominica_2026_poster.html"
+    page_file.write_text(poster_html(static_dir), encoding="utf-8")
+    out = Path(out) if out else DIST / "dominica" / "2026" / PNG_NAME
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=executable_path) if executable_path else p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1000, "height": 900}, device_scale_factor=2, color_scheme="light")
+        page.goto(page_file.resolve().as_uri())
+        page.wait_for_timeout(500)
+        page.locator(".card").screenshot(path=str(out))
+        browser.close()
+    return out
