@@ -70,8 +70,11 @@ def _hemicycle(counts: dict, cx: float, label: str, aria: str) -> str:
     pos = _positions()
     dots = "".join(f'<circle cx="{cx + r * math.cos(a):.1f}" cy="{CY - r * math.sin(a):.1f}" r="{DOT}" style="fill: var({T.COLOR[k]})"/>'
                    for k, (a, r) in zip(seq, pos))
-    key = "".join(f'<tspan style="fill: var({T.COLOR[k]})">{k} {int(counts[k])}</tspan><tspan>   </tspan>'
-                  for k in T.SPECTRUM if counts.get(k, 0))
+    # gaps via dx, not spaces: trailing whitespace would count in the width and pull the centred line left
+    shown = [k for k in T.SPECTRUM if counts.get(k, 0)]
+    gap = " dx='10'"
+    key = "".join(f'<tspan{gap if i else ""} style="fill: var({T.COLOR[k]})">{k} {int(counts[k])}</tspan>'
+                  for i, k in enumerate(shown))
     return (f'<g aria-label="{E(aria)}">{dots}'
             f'<text class="hc-n" x="{cx}" y="{CY - 12}" style="fill: var(--ctp)">{int(counts["CTP"])}</text>'
             f'<text class="hc-sub" x="{cx}" y="{CY + 6}">CTP seats</text>'
