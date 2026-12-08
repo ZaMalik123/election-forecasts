@@ -165,10 +165,22 @@ def build(site, asof: str | None = None) -> dict:
     dist_tbl = ("<div class='tablewrap'><table><thead><tr><th>District</th><th class='num'>Seats</th><th>Average seats by party</th></tr></thead><tbody>"
                 + "".join(drow) + "</tbody></table></div>")
     fig = map_figure(dist)
+    from . import trnc_results
+    if trnc_results.available():
+        notice = ("<div class='notice'><strong>Results are in.</strong> The CTP won 25 of 50 seats. Below the result is our final "
+                  f"forecast of {svg.nice_date(asof, True)}, unchanged.</div>")
+        results = trnc_results.page_section()
+        forecast_head = f"<h2>Our final forecast, {svg.nice_date(asof, True)}</h2>"
+    else:
+        notice = (f"<div class='notice'><strong>Updated {svg.nice_date(asof, True)}.</strong> This is our final forecast unless "
+                  "new polls are published before December 6.</div>")
+        results = forecast_head = ""
     body = f"""
 <h1>Northern Cyprus parliamentary election, December 6, 2026</h1>
 <p class="lede">Forecast for the 50-seat Assembly of the Republic of the Turkish Republic of Northern Cyprus, which only Turkey recognizes. A party needs 5% of the national vote to win seats, and a government needs 26 votes.</p>
-<div class="notice"><strong>Updated {svg.nice_date(asof, True)}.</strong> This is our final forecast unless new polls are published before December 6.</div>
+{notice}
+{results}
+{forecast_head}
 <div class="topline">
   <div class="chance" style="--c: var(--ctp)"><div class="n">{pct(p_first)}</div><div class="l">chance the CTP wins the most seats</div></div>
   <div class="chance" style="--c: var(--ctp)"><div class="n">{pct(p_maj)}</div><div class="l">chance the CTP wins 26 seats on its own</div></div>

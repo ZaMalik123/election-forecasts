@@ -117,7 +117,17 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = No
                                   "end_label": f"{pct(chamber['p_dem_control'].iat[-1])}"}],
                         width=640, height=220, shade=("--dem-wash", "--rep-wash"),
                         label="Chance Democrats control the Senate, Sept 3 to Nov 3, 2026")
-    from . import spain_results
+    from . import spain_results, trnc_results
+    if cy and spain_results.available() and trnc_results.available():
+        body = f"""
+{scorecard()}
+{trnc_results.home_feature(site)}
+{spain_results.home_feature(site)}
+{senate_archive(site, chamber, mini)}"""
+        site.page("", "Election forecasts | Machine Learning Winds",
+                  "How our 2026 election forecasts did: seats called in Spain and Northern Cyprus, and our seat error.",
+                  body, "landing")
+        return
     if cy and spain_results.available():
         body = f"""
 {trnc_home(site, cy, lead=True)}
@@ -148,6 +158,31 @@ def build_home(site: Site, chamber: pd.DataFrame, es: dict, cy: dict | None = No
 {senate_archive(site, chamber, mini)}"""
     site.page("", "Election forecasts | Machine Learning Winds",
               "Probabilistic election forecasts, starting with Spain's November 29, 2026 general election.", body, "home")
+
+
+def scorecard() -> str:
+    """Headline across our parliamentary forecasts. A seat is 'called' unless it sits with the wrong party nationally:
+    misallocated = half the sum over parties of |actual seats - our rounded average| (the backtest's definition)."""
+    from . import spain_results, trnc_results
+    es, cy = spain_results.Analysis(), trnc_results.Analysis()
+    races = [("Spain", "Nov 29", 350, es.off_point, es.inside, len(es.L)),
+             ("Northern Cyprus", "Dec 6", 50, cy.off_point, cy.inside, len(trnc_results.PARTIES))]
+    seats = sum(r[2] for r in races)
+    off = sum(r[3] for r in races)
+    inside, parties = sum(r[4] for r in races), sum(r[5] for r in races)
+    rows = "".join(f"<li><b>{E(n)}</b> ({d}): {s - o} of {s} seats called, {o / s * 100:.1f}% seat error</li>" for n, d, s, o, _, _ in races)
+    return f"""
+<section class="feature scorecard">
+  <div>
+    <h1>{seats - off} of {seats} seats called</h1>
+    <p class="lede">How our 2026 parliamentary forecasts did. Across Spain and Northern Cyprus, our final forecasts put {seats - off} of {seats} seats with the right party; the other {off} would have had to move between parties to match the result.</p>
+    <ul class="scorelist">{rows}</ul>
+  </div>
+  <div class="topline">
+    <div class="chance" style="--c: var(--ink)"><div class="n">{off / seats * 100:.1f}%</div><div class="l">seat error ({off} of {seats} seats misallocated)</div></div>
+    <div class="chance" style="--c: var(--ink)"><div class="n">{inside} of {parties}</div><div class="l">party seat totals inside our 80% ranges</div></div>
+  </div>
+</section>"""
 
 
 def senate_archive(site: Site, chamber: pd.DataFrame, mini: str) -> str:

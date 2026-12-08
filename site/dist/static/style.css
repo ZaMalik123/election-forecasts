@@ -265,3 +265,13 @@ tr.muted td { color: var(--muted); }
 section.part { margin-top: 72px; padding-top: 8px; border-top: 3px solid var(--ink); }
 section.part > h2 { margin-top: 20px; }
 .chance .n .pcterr { font-size: .55em; font-weight: 700; color: var(--muted); letter-spacing: 0; font-variant-numeric: normal; }
+
+/* Assembly (hemicycle) diagram: forecast beside result */
+figure.assembly svg { max-width: 760px; }
+.assembly text { text-anchor: middle; }
+.assembly .hc-n { font-size: 34px; font-weight: 800; }
+.assembly .hc-sub { font-size: 13px; fill: var(--muted); }
+.assembly .hc-lab { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.assembly .hc-key { font-size: 13px; font-weight: 700; }
+.scorelist { margin: 12px 0 0; padding-left: 18px; color: var(--muted); }
+.scorelist b { color: var(--ink); }
